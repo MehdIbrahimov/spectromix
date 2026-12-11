@@ -11,7 +11,55 @@ import json
 from pathlib import Path
 from typing import Any
 
+class Spectrum:
+    """Data container for an FTIR spectrum with custom Python magic methods."""
 
+    def __init__(
+        self,
+        name: str,
+        x: list[float],
+        y: list[float],
+        path: str | Path | None = None,
+    ) -> None:
+        if len(x) != len(y):
+            raise ValueError("Wavenumber (x) and intensity (y) must have the same length.")
+        self.name = name
+        self.x = list(x)
+        self.y = list(y)
+        self.path = Path(path) if path is not None else None
+
+    @classmethod
+    def from_csv(cls, file_path: str | Path) -> Spectrum:
+        """Create a Spectrum object directly from a CSV file using load_spectrum_csv."""
+        path = Path(file_path)
+        data = load_spectrum_csv(path)
+        return cls(name=path.name, x=data["x"], y=data["y"], path=path)
+
+    def __len__(self) -> int:
+        """Enables len(spectrum) -> number of data points."""
+        return len(self.x)
+
+    def __repr__(self) -> str:
+        """Developer-friendly display in logs, debugger, and pytest output."""
+        return f"Spectrum(name={self.name!r}, points={len(self)})"
+
+    def __str__(self) -> str:
+        """Human-readable summary for print(spectrum) or UI status text."""
+        if not self.x:
+            return f"{self.name} (0 pts)"
+        return f"{self.name} ({len(self)} pts, {min(self.x):.0f}-{max(self.x):.0f} cm^-1)"
+
+    def __getitem__(self, index: int) -> tuple[float, float]:
+        """Enables indexing and iteration: spectrum[0] -> (wavenumber, intensity)."""
+        return (self.x[index], self.y[index])
+
+    def __eq__(self, other: object) -> bool:
+        """Enables value-based comparison: spec_a == spec_b."""
+        if not isinstance(other, Spectrum):
+            return NotImplemented
+        return self.name == other.name and self.x == other.x and self.y == other.y
+
+    
 def _strip_decimal_commas_for_delimiter_count(line: str) -> str:
     """Replace commas between two digits (e.g. '4,00') so they aren't read as delimiters."""
     chars = list(line)

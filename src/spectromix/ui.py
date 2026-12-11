@@ -35,6 +35,8 @@ class SpectrumApp(ttk.Frame):
         self.master = master
         self.master.title("FTIR Spectrum Viewer")
         self.master.geometry("1200x740")
+        self._icon_image: tk.PhotoImage | None = None
+        self._set_window_icon()
 
         # Central app state (single source of truth)
         self.state: dict[str, Any] = {
@@ -101,6 +103,16 @@ class SpectrumApp(ttk.Frame):
         self.pack(fill=tk.BOTH, expand=True)
         self._build_layout()
         self._refresh_all()
+    def _set_window_icon(self) -> None:
+        png_path = Path(__file__).resolve().parent / "assets" / "spectromix-icon.png"
+        if not png_path.exists():
+            return
+
+        try:
+            self._icon_image = tk.PhotoImage(file=str(png_path))
+            self.master.iconphoto(True, self._icon_image)
+        except tk.TclError:
+            pass
 
     def _build_layout(self) -> None:
         top_bar = ttk.Frame(self)

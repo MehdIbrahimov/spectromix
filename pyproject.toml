@@ -19,7 +19,8 @@ ftir-viewer = "spectromix.main:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-spectromix = ["functional_groups.json"]
+spectromix = ["functional_groups.json", "assets/*.png"]
+
 
 [dependency-groups]
 dev = [

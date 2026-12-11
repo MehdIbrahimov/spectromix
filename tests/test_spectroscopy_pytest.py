@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from spectromix.spectroscopy import (
+    Spectrum,
     assign_functional_groups,
     detect_csv_format,
     detect_peaks,
@@ -125,3 +126,31 @@ def test_assign_functional_groups(tmp_path: Path) -> None:
 
     assert tagged[0]["assigned_label"] == "O-H / N-H"
     assert tagged[1]["assigned_label"] is None
+
+def test_spectrum_magic_methods() -> None:
+    """Unit test verifying __len__, __getitem__, __repr__, __str__, and __eq__."""
+    spec_a = Spectrum("chitosan.csv", [1000.0, 2000.0, 3000.0], [0.1, 0.5, 0.2])
+    spec_b = Spectrum("chitosan.csv", [1000.0, 2000.0, 3000.0], [0.1, 0.5, 0.2])
+
+    assert len(spec_a) == 3
+    assert spec_a[1] == (2000.0, 0.5)
+    assert repr(spec_a) == "Spectrum(name='chitosan.csv', points=3)"
+    assert str(spec_a) == "chitosan.csv (3 pts, 1000-3000 cm^-1)"
+    assert spec_a == spec_b
+
+
+def test_spectrum_mismatched_lengths_raises() -> None:
+    """Edge-case unit test confirming validation on unequal x/y arrays."""
+    with pytest.raises(ValueError, match="same length"):
+        Spectrum("broken.csv", [1000.0, 2000.0], [0.1])
+
+
+def test_spectrum_from_csv(tmp_path: Path) -> None:
+    """Integration test verifying Spectrum.from_csv wraps CSV loading cleanly."""
+    csv_path = tmp_path / "sample.csv"
+    csv_path.write_text("Wavenumber,Absorbance\n3000.0,0.2\n1500.0,0.8\n", encoding="utf-8")
+
+    spec = Spectrum.from_csv(csv_path)
+    assert len(spec) == 2
+    assert spec[0] == (1500.0, 0.8)
+    assert spec.name == "sample.csv"
